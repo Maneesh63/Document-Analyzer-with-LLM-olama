@@ -44,10 +44,10 @@ def get_llm():
 
 
 class HandleLLM:
-
+    COLLECTION_NAME = "documents"
    
     @classmethod
-    def index_pdf(cls, file_path, document_id):
+    def index_pdf(cls, file_path, document_id, file_name):
         try:
              
             loader = PyPDFLoader(file_path)
@@ -65,17 +65,18 @@ class HandleLLM:
                 chunk.metadata.update({
                     "document_id":  str(document_id),
                     "chunk_index":  i,
+                    "filename": file_name,
                     "total_chunks": len(chunks),
+                    "page": chunk.metadata.get("page", 0)
                 })
 
              
-            Chroma.from_documents(
-                documents=chunks,
-                embedding=get_embedding_model(),
+            vectorstore = Chroma(
+                embedding_function=get_embedding_model(),
                 persist_directory=CHROMA_DB_PATH,
-                collection_name=f"doc_{str(document_id).replace('-', '_')}"
+                collection_name=cls.COLLECTION_NAME
             )
-
+            vectorstore.add_documents(chunks)
             return None, len(chunks)    
 
         except Exception as e:

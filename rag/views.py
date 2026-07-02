@@ -7,9 +7,10 @@ from rest_framework import status
 class UploadDocumentView(APIView):
     def post(self, request):
         
-        file = request.FILES.get('file')
-        handle_file = DocumentUploadHandler(file)
-        error, document = handle_file.upload_and_embed()
+        files = request.FILES.getlist("files")
+        print(len(files))
+        handle_file = DocumentUploadHandler(files)
+        error, documents = handle_file.upload_and_embed()
         if error:
             return Response(
                 {"error": error},
@@ -19,10 +20,7 @@ class UploadDocumentView(APIView):
         return Response(
             {
                 "message": "File uploaded successfully",
-                "document_id": str(document.document_id),
-                "file_name": document.file_name,
-                "status": document.status,
-                "total_chunks": document.total_chunks
+                "documents": documents
             },
             status=status.HTTP_200_OK
         )

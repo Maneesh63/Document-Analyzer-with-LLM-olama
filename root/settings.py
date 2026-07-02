@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-cg9*m69apucyo=93fo30y*85&=l@!7e+am$%d6ag!z!x%9+zk_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -40,7 +40,8 @@ INSTALLED_APPS = [
     'test_it',
     'core_auth',
     'rest_framework',
-    'rag'
+    'rag',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
@@ -51,6 +52,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
 ]
 
 ROOT_URLCONF = 'root.urls'
@@ -129,3 +131,9 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 #         'rest_framework.renderers.JSONRenderer',
 #     ]
 # }
+
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+]

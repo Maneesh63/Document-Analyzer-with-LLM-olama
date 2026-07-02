@@ -2,6 +2,7 @@ from rag.models import Document
 from rag.pipeline import HandleLLM
 from django.shortcuts import get_object_or_404
 from rag.models import QueryHistory
+import traceback
 
 class DocumentUploadHandler:
 
@@ -35,7 +36,8 @@ class DocumentUploadHandler:
                 document.total_chunks = embed_file
                 document.file_path= document.file.path        
                 document.save()
-
+                
+                print("docccc", document.document_id, document.file_path, document.total_chunks)
                 return None, document
 
             return error, None
@@ -62,7 +64,7 @@ class DocumentOperationHandler:
         
         error, result = HandleLLM.query_document(self.question, self.document_id)
         if error: 
-            return "Error querying the document", None
+            return "Error querying the document in DB", None
         
         try:
             QueryHistory.objects.create(
@@ -78,6 +80,7 @@ class DocumentOperationHandler:
             }
         
         except Exception as e:
+            traceback.print_exc()
             return str(e), None
 
         

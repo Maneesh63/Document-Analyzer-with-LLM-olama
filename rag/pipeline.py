@@ -8,6 +8,7 @@ from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from django.shortcuts import get_object_or_404
 from .models import Document, QueryHistory
+import traceback
 
 CHROMA_DB_PATH = "./chroma_db"
 
@@ -78,6 +79,7 @@ class HandleLLM:
             return None, len(chunks)    
 
         except Exception as e:
+            traceback.print_exc()
             return str(e), None        
 
 
@@ -106,7 +108,7 @@ class HandleLLM:
                 }
                 | RAG_PROMPT
                 | get_llm()
-                | StrOutputParser()
+                | StrOutputParser() 
             )
 
             answer      = chain.invoke(question)
@@ -114,15 +116,9 @@ class HandleLLM:
 
             return None, {
                 "answer": answer,
-                # "source_chunks": [
-                #     {
-                #         "content":     doc.page_content,
-                #         "page_number": doc.metadata.get("page", "N/A"),
-                #         "chunk_index": doc.metadata.get("chunk_index", "N/A"),
-                #     }
-                #     for doc in source_docs
-                #]
+                # "source_docs": source_docs
             }
 
         except Exception as e:
+            traceback.print_exc()
             return str(e), None

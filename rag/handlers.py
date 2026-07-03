@@ -1,7 +1,7 @@
 from rag.models import Document
 from rag.pipeline import HandleLLM
 from django.shortcuts import get_object_or_404
-from rag.models import QueryHistory
+from rag.models import QueryHistory, TempSession
 import traceback
 
 class DocumentUploadHandler:
@@ -15,23 +15,26 @@ class DocumentUploadHandler:
             return "No file provided", None
         
         uploaded_documents = []
-
+        
+        session = TempSession.objects.create()
         for file in self.files:
             if not file.name.endswith('.pdf'):
                 continue
-
+            
             document = Document.objects.create(
+                session=session,
                 file=file,
                 file_name=file.name,
                 status=Document.processing
             )
-
+            
             try:
     
                 error, embed_file = HandleLLM.index_pdf(
                     document.file.path,
                     document.document_id,
-                    document.file_name
+                    document.file_name,
+                    session.session_id
                 )
                 if error:
                     document.status = Document.failed
@@ -57,29 +60,28 @@ class DocumentUploadHandler:
                 document.save()
                 return str(e), None
         
-        return None, uploaded_documents
+        return None,{
+                      "documents": uploaded_documents,
+                      "session_id": str(session.session_id)
+                    }
         
 
 class DocumentOperationHandler:
     
-    def __init__(self, question, document_id):
+    def __init__(self, question=None, document_id=None, session_id=None):
         self.document_id = document_id
         self.question = question
+        self.session_id = session_id
 
     def query_document(self):
-        document = get_object_or_404(Document, document_id=self.document_id)
-        print("document_id =============>",self.document_id)
-        print("question ================>", self.question)
-        if document.status != Document.ready:
-           return "Document not ready yet", None
-        
-        error, result = HandleLLM.query_document(self.question, self.document_id)
+        session = TempSession.objects.filter(session_id=self.session_id).first() if self.session_id else "Invalid session"
+        error, result = HandleLLM.query_document(self.question, self.session_id)
         if error: 
-            return "Error querying the document in DB", None
+            return "Error Interacting with LLM, Try again later", None
         
         try:
             QueryHistory.objects.create(
-                document=document,
+                session=session,
                 question=self.question,
                 answer=result["answer"]
             )
@@ -87,8 +89,25 @@ class DocumentOperationHandler:
             return None, {
                 "question": self.question,
                 "answer": result['answer'],
-                # "source_chunks": result['source_chunks']
             }
+        
+        except Exception as e:
+            traceback.print_exc()
+            return str(e), None
+        
+    
+    def query_history(self):
+        try:
+            history = QueryHistory.objects.filter(session__session_id=self.session_id).order_by('-created_at')
+            history_list = [
+                {
+                    "question": entry.question,
+                    "answer": entry.answer,
+                    "timestamp": entry.created_at
+                }
+                for entry in history
+            ]
+            return None, history_list
         
         except Exception as e:
             traceback.print_exc()
